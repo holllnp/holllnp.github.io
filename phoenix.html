@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phoenix Team - Бронирование рабочих часов</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 30px;
+        }
+        
+        .team-name {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 24px;
+            font-weight: 600;
+            color: #f57c00;
+            letter-spacing: 1px;
+        }
+        
+        .date-selector {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px;
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .date-display {
+            font-size: 22px;
+            font-weight: 500;
+            margin: 0 25px;
+            min-width: 220px;
+            text-align: center;
+        }
+        
+        .arrow-btn {
+            background-color: #333;
+            border: none;
+            color: #f57c00;
+            font-size: 24px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        
+        .arrow-btn:hover {
+            background-color: #444;
+            transform: scale(1.05);
+        }
+        
+        .hours-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 1200px) {
+            .hours-container {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .hours-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .hours-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        .hour-slot {
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 120px;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .hour-slot.free {
+            border: 2px solid #2e7d32;
+        }
+        
+        .hour-slot.booked {
+            border: 2px solid #c62828;
+            cursor: default;
+        }
+        
+        .hour-slot.free:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            background-color: #252525;
+        }
+        
+        .time {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .username {
+            font-size: 16px;
+            font-weight: 500;
+            text-align: center;
+            word-break: break-word;
+            width: 100%;
+        }
+        
+        .booked .username {
+            color: #ff8a80;
+        }
+        
+        .free .username {
+            color: #80cbc4;
+            font-style: italic;
+        }
+        
+        .booking-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: #1e1e1e;
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #f57c00;
+            text-align: center;
+        }
+        
+        .time-selection {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            background-color: #252525;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .time-block {
+            text-align: center;
+        }
+        
+        .time-label {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .time-value {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background-color: #252525;
+            border: 2px solid #333;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 16px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #f57c00;
+        }
+        
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background-color: #f57c00;
+            color: #121212;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+        
+        .btn-primary:hover {
+            background-color: #ff9800;
+        }
+        
+        .btn-secondary {
+            background-color: #333;
+            color: #e0e0e0;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #444;
+        }
+        
+        .info-text {
+            text-align: center;
+            margin-top: 20px;
+            color: #aaa;
+            font-size: 14px;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+            font-size: 14px;
+            border-top: 1px solid #333;
+            margin-top: 30px;
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #2e7d32;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 101;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .hour-indicator {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .free .hour-indicator {
+            background-color: #2e7d32;
+        }
+        
+        .booked .hour-indicator {
+            background-color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div></div> <!-- Пустой элемент для балансировки -->
+        <div class="team-name">Phoenix Team</div>
+        <div></div> <!-- Пустой элемент для балансировки -->
+    </div>
+    
+    <div class="date-selector">
+        <button class="arrow-btn" id="prev-day">&#8592;</button>
+        <div class="date-display" id="current-date">Понедельник, 1 января 2024</div>
+        <button class="arrow-btn" id="next-day">&#8594;</button>
+    </div>
+    
+    <div class="hours-container" id="hours-container">
+        <!-- Часы будут сгенерированы через JavaScript -->
+    </div>
+    
+    <div class="info-text">
+        Минимальная бронь - 2 часа. Нажмите на свободный зеленый слот для бронирования.
+    </div>
+    
+    <div class="booking-modal" id="booking-modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Бронирование времени</h2>
+            <div class="time-selection">
+                <div class="time-block">
+                    <div class="time-label">Начало</div>
+                    <div class="time-value" id="start-time">09:00</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-label">Конец</div>
+                    <div class="time-value" id="end-time">11:00</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-label">Длительность</div>
+                    <div class="time-value">2 часа</div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="username">Ваш никнейм:</label>
+                <input type="text" id="username" placeholder="Введите ваш никнейм" maxlength="20">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" id="confirm-booking">Забронировать</button>
+                <button class="btn btn-secondary" id="cancel-booking">Отмена</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">
+        Бронирование успешно завершено!
+    </div>
+    
+    <div class="footer">
+        Phoenix Team &copy; 2024. Система бронирования рабочих часов.
+    </div>
+
+    <script>
+        // Текущая дата
+        let currentDate = new Date();
+        
+        // Данные о бронированиях (в реальном приложении здесь был бы запрос к серверу)
+        let bookings = {};
+        
+        // Инициализация данных
+        function initializeBookings() {
+            // Загружаем данные из localStorage
+            const savedBookings = localStorage.getItem('phoenixTeamBookings');
+            if (savedBookings) {
+                bookings = JSON.parse(savedBookings);
+            }
+        }
+        
+        // Сохранение данных о бронированиях
+        function saveBookings() {
+            localStorage.setItem('phoenixTeamBookings', JSON.stringify(bookings));
+        }
+        
+        // Форматирование даты
+        function formatDate(date) {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            return date.toLocaleDateString('ru-RU', options);
+        }
+        
+        // Форматирование времени
+        function formatTime(hour) {
+            return `${hour.toString().padStart(2, '0')}:00`;
+        }
+        
+        // Получение ключа для хранения бронирования
+        function getBookingKey(date, hour) {
+            const dateStr = date.toISOString().split('T')[0];
+            return `${dateStr}_${hour}`;
+        }
+        
+        // Проверка, забронирован ли час
+        function isHourBooked(date, hour) {
+            const key = getBookingKey(date, hour);
+            return bookings[key] !== undefined;
+        }
+        
+        // Получение никнейма для часа
+        getUsernameForHour(date, hour) {
+            const key = getBookingKey(date, hour);
+            return bookings[key] || null;
+        }
+        
+        // Бронирование часов
+        function bookHours(date, startHour, username) {
+            const endHour = startHour + 2;
+            
+            for (let hour = startHour; hour < endHour; hour++) {
+                const key = getBookingKey(date, hour);
+                bookings[key] = username;
+            }
+            
+            saveBookings();
+        }
+        
+        // Отображение часов на выбранную дату
+        function renderHoursForDate(date) {
+            const container = document.getElementById('hours-container');
+            container.innerHTML = '';
+            
+            // Отображаем 24 часа
+            for (let hour = 0; hour < 24; hour++) {
+                const hourElement = document.createElement('div');
+                const isBooked = isHourBooked(date, hour);
+                const username = getUsernameForHour(date, hour);
+                
+                hourElement.className = `hour-slot ${isBooked ? 'booked' : 'free'}`;
+                hourElement.dataset.hour = hour;
+                
+                // Если час уже занят, показываем информацию о брони
+                if (isBooked) {
+                    hourElement.innerHTML = `
+                        <div class="hour-indicator"></div>
+                        <div class="time">${formatTime(hour)}</div>
+                        <div class="username">${username}</div>
+                    `;
+                } else {
+                    hourElement.innerHTML = `
+                        <div class="hour-indicator"></div>
+                        <div class="time">${formatTime(hour)}</div>
+                        <div class="username">Свободно</div>
+                    `;
+                    
+                    // Добавляем обработчик клика только для свободных часов
+                    hourElement.addEventListener('click', () => openBookingModal(date, hour));
+                }
+                
+                container.appendChild(hourElement);
+            }
+        }
+        
+        // Обновление отображаемой даты
+        function updateDateDisplay() {
+            const dateElement = document.getElementById('current-date');
+            dateElement.textContent = formatDate(currentDate);
+            
+            renderHoursForDate(currentDate);
+        }
+        
+        // Открытие модального окна бронирования
+        function openBookingModal(date, startHour) {
+            const modal = document.getElementById('booking-modal');
+            const startTimeElement = document.getElementById('start-time');
+            const endTimeElement = document.getElementById('end-time');
+            
+            // Проверяем, свободны ли следующие 2 часа
+            const endHour = startHour + 2;
+            let allFree = true;
+            
+            for (let hour = startHour; hour < endHour; hour++) {
+                if (hour >= 24 || isHourBooked(date, hour)) {
+                    allFree = false;
+                    break;
+                }
+            }
+            
+            if (!allFree) {
+                showNotification('Нельзя забронировать. Следующие 2 часа должны быть свободны.', true);
+                return;
+            }
+            
+            // Устанавливаем время в модальном окне
+            startTimeElement.textContent = formatTime(startHour);
+            endTimeElement.textContent = formatTime(endHour);
+            
+            // Сохраняем данные для бронирования
+            modal.dataset.bookingDate = date.toISOString();
+            modal.dataset.bookingStartHour = startHour;
+            
+            // Очищаем поле ввода
+            document.getElementById('username').value = '';
+            
+            // Показываем модальное окно
+            modal.style.display = 'flex';
+        }
+        
+        // Закрытие модального окна
+        function closeBookingModal() {
+            const modal = document.getElementById('booking-modal');
+            modal.style.display = 'none';
+        }
+        
+        // Показать уведомление
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.backgroundColor = isError ? '#c62828' : '#2e7d32';
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeBookings();
+            updateDateDisplay();
+            
+            // Обработчики для стрелок переключения даты
+            document.getElementById('prev-day').addEventListener('click', () => {
+                currentDate.setDate(currentDate.getDate() - 1);
+                updateDateDisplay();
+            });
+            
+            document.getElementById('next-day').addEventListener('click', () => {
+                currentDate.setDate(currentDate.getDate() + 1);
+                updateDateDisplay();
+            });
+            
+            // Обработчики для модального окна
+            document.getElementById('confirm-booking').addEventListener('click', () => {
+                const modal = document.getElementById('booking-modal');
+                const usernameInput = document.getElementById('username');
+                const username = usernameInput.value.trim();
+                
+                if (!username) {
+                    showNotification('Введите ваш никнейм', true);
+                    return;
+                }
+                
+                if (username.length < 2) {
+                    showNotification('Никнейм должен содержать минимум 2 символа', true);
+                    return;
+                }
+                
+                const bookingDate = new Date(modal.dataset.bookingDate);
+                const startHour = parseInt(modal.dataset.bookingStartHour);
+                
+                // Бронируем 2 часа
+                bookHours(bookingDate, startHour, username);
+                
+                // Закрываем модальное окно
+                closeBookingModal();
+                
+                // Обновляем отображение часов
+                updateDateDisplay();
+                
+                // Показываем уведомление об успехе
+                showNotification(`Вы успешно забронировали время с ${formatTime(startHour)} до ${formatTime(startHour + 2)}`);
+            });
+            
+            document.getElementById('cancel-booking').addEventListener('click', closeBookingModal);
+            
+            // Закрытие модального окна при клике вне его
+            document.getElementById('booking-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'booking-modal') {
+                    closeBookingModal();
+                }
+            });
+            
+            // Закрытие модального окна по нажатию Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeBookingModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
